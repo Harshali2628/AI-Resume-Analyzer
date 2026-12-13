@@ -3,8 +3,8 @@ import os
 import re
 
 import google.generativeai as genai
+import streamlit as st
 from dotenv import load_dotenv
-
 from utils.rag import (
     STANDARD_QUERIES,
     build_index,
@@ -43,12 +43,26 @@ class AnalysisError(Exception):
 _model = None
 
 
+def _get_api_key():
+    # Laptop pe .env se, cloud pe Streamlit Secrets se
+    key = os.getenv("GOOGLE_API_KEY")
+    if key:
+        return key
+    try:
+        return st.secrets["GOOGLE_API_KEY"]
+    except Exception:
+        return None
+
+
 def _get_model():
     global _model
     if _model is None:
-        api_key = os.getenv("GOOGLE_API_KEY")
+        api_key = _get_api_key()
         if not api_key:
-            raise AnalysisError("GOOGLE_API_KEY not found. Add it to your .env file.")
+            raise AnalysisError(
+                "GOOGLE_API_KEY not found. Add it to your .env file "
+                "(local) or Streamlit Secrets (cloud)."
+            )
         genai.configure(api_key=api_key)
         _model = genai.GenerativeModel(MODEL_NAME)
     return _model
